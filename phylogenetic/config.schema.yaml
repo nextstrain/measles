@@ -102,11 +102,10 @@ properties:
       "^.*$":
         $ref: "https://nextstrain.org/schemas/augur/refine-config"
   ancestral:
-    type: object
-    additionalProperties: false
-    properties:
-      inference:
-        type: string
+    <<: *per_build_map
+    patternProperties:
+      "^.*$":
+        $ref: "https://nextstrain.org/schemas/augur/ancestral-config"
   traits:
     <<: *per_build_map
     patternProperties:
