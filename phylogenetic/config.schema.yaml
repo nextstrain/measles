@@ -112,16 +112,9 @@ properties:
     patternProperties:
       "^.*$":
         oneOf:
+          # FIXME: only allow boolean false
           - type: boolean
-          - type: object
-            additionalProperties: false
-            properties:
-              columns:
-                type: array
-                items:
-                  type: string
-              sampling_bias_correction:
-                type: number
+          - $ref: "https://nextstrain.org/schemas/augur/traits-config"
   tip_frequencies:
     type: object
     additionalProperties: false

@@ -56,6 +56,7 @@ traits:
         columns:
             - division
         sampling_bias_correction: 3
+        confidence: True
 
 export:
     genome/north-america-outbreak-example:
