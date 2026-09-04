@@ -67,8 +67,6 @@ properties:
     type: object
     additionalProperties: false
     properties:
-      reference:
-        type: string
       reference_fasta:
         type: string
       auspice_config:
@@ -114,6 +112,11 @@ properties:
           # FIXME: only allow boolean false
           - type: boolean
           - $ref: "https://nextstrain.org/schemas/augur/traits-config"
+  translate:
+    <<: *per_build_map
+    patternProperties:
+      "^.*$":
+        $ref: "https://nextstrain.org/schemas/augur/translate-config"
   tip_frequencies:
     type: object
     additionalProperties: false
