@@ -37,6 +37,13 @@ on:
         description: 'Specific container image to use (will override the default of "nextstrain build")'
         required: false
         type: string
+      trial_name:
+        description: |
+          Trial name for outputs.
+          If not set, outputs will overwrite files at s3://nextstrain-data/files/workflows/measles/
+          If set, outputs will be uploaded to s3://nextstrain-data/files/workflows/measles/trials/<trial_name>/
+        required: false
+        type: string
 
 jobs:
   ingest:
@@ -51,11 +58,19 @@ jobs:
       runtime: docker
       env: |
         NEXTSTRAIN_DOCKER_IMAGE: ${{ inputs.image }}
+        TRIAL_NAME: ${{ inputs.trial_name }}
       run: |
+        declare -a config
+
+        if [[ "$TRIAL_NAME" ]]; then
+          config+=("s3_dst=s3://nextstrain-data/files/workflows/measles/trials/$TRIAL_NAME")
+        fi
+
         nextstrain build \
           ingest \
             upload_all \
-            --configfile build-configs/nextstrain-automation/config.yaml
+            --configfile build-configs/nextstrain-automation/config.yaml \
+            --config "${config[@]}"
       # Specifying artifact name to differentiate ingest build outputs from
       # the phylogenetic build outputs
       artifact-name: ingest-build-output
