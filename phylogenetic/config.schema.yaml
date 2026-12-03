@@ -9,14 +9,14 @@ $defs:
     type: object
     additionalProperties: false
     propertyNames:
-      title: Build name
+      title: build
       description: Build name (e.g. 'genome/global')
 
   per_gene_map: &per_gene_map
     type: object
     additionalProperties: false
     propertyNames:
-      title: Gene name
+      title: gene
       description: Gene name (e.g. 'genome' or 'N450')
 
   input_item:
@@ -63,17 +63,11 @@ properties:
     description: >-
       Whether to use remote input files. When re-running the workflow in the
       same analysis directory, set to False to use the locally cached input files.
-  files:
+  align:
     type: object
     additionalProperties: false
     properties:
       reference:
-        type: string
-      reference_fasta:
-        type: string
-      auspice_config:
-        type: string
-      description:
         type: string
   nextclade:
     <<: *per_gene_map
@@ -96,43 +90,34 @@ properties:
       recommended over 'subsample' to ignore default subsampling configuration.
   refine:
     <<: *per_build_map
-    description: Map of build name strings (e.g. 'genome/global') to argument strings.
+    description: >-
+      Refine configuration.
     patternProperties:
       "^.*$":
-        $ref: "#/$defs/argument_string"
+        $ref: "https://nextstrain.org/schemas/augur/refine-config"
   ancestral:
-    type: object
-    additionalProperties: false
-    properties:
-      inference:
-        type: string
+    <<: *per_build_map
+    patternProperties:
+      "^.*$":
+        $ref: "https://nextstrain.org/schemas/augur/ancestral-config"
   traits:
     <<: *per_build_map
     patternProperties:
       "^.*$":
         oneOf:
+          # FIXME: only allow boolean false
           - type: boolean
-          - type: object
-            additionalProperties: false
-            properties:
-              columns:
-                type: array
-                items:
-                  type: string
-              sampling_bias_correction:
-                type: number
+          - $ref: "https://nextstrain.org/schemas/augur/traits-config"
+  translate:
+    <<: *per_build_map
+    patternProperties:
+      "^.*$":
+        $ref: "https://nextstrain.org/schemas/augur/translate-config"
   tip_frequencies:
-    type: object
-    additionalProperties: false
-    properties:
-      min_date:
-        type: [string, number]
-      max_date:
-        type: [string, number]
-      narrow_bandwidth:
-        type: number
-      wide_bandwidth:
-        type: number
+    <<: *per_build_map
+    patternProperties:
+      "^.*$":
+        $ref: "https://nextstrain.org/schemas/augur/frequencies-config"
   export:
     <<: *per_build_map
     patternProperties:
@@ -140,6 +125,10 @@ properties:
         type: object
         additionalProperties: false
         properties:
+          auspice_config:
+            type: string
+          description:
+            type: string
           metadata_columns:
             type: array
             items:

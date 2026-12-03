@@ -4,7 +4,7 @@ This part of the workflow deals with configuration.
 OUTPUTS:
 
     results/run_config.yaml
-    results/{build}/subsample_config.yaml
+    results/{build}/{rule}_config.yaml
 """
 import sys
 from pathlib import Path
@@ -16,13 +16,14 @@ def get_gene(build: str) -> str:
 
 
 def main():
+    schema_path = Path(workflow.basedir) / "config.schema.yaml"
     dump_and_validate(
         "results/run_config.yaml",
-        Path(workflow.basedir) / "config.schema.yaml"
+        schema_path
     )
     normalize_config()
     validate_config_values()
-    write_subsample_config()
+    write_rule_configs(schema_path)
 
 
 def normalize_config():
@@ -40,7 +41,7 @@ def validate_config_values():
     # Config keys whose value must be a dict keyed by build name, with one entry
     # for each build listed in config.builds. (Extra values are allowed so that
     # you can specify a custom subset of builds via --config or similar.)
-    for key in ["subsample", "refine", "traits", "export"]:
+    for key in ["ancestral", "subsample", "refine", "traits", "translate", "export", "tip_frequencies"]:
         if missing_builds := set(config["builds"]) - set(config[key]):
             raise InvalidConfigError(
                 f"The keys of 'config.{key}' must contain all requested builds; "
@@ -55,13 +56,41 @@ def validate_config_values():
         )
 
 
-def write_subsample_config():
+def write_rule_configs(schema_path):
+    schema = load_json_schema_locally(schema_path).schema
+
+    # Support "custom_subsample" section to avoid defaults inheritance from "subsample"
     for build in config["builds"]:
-        if "custom_subsample" in config:
-            section = ["custom_subsample", build]
-        else:
-            section = ["subsample", build]
-        write_config(f"results/{build}/subsample_config.yaml", section=section)
+        subsample_key = "custom_subsample" if "custom_subsample" in config else "subsample"
+        config[subsample_key][build] = {
+            "$schema": get_external_ref(schema["properties"][subsample_key]),
+            **config[subsample_key][build],
+        }
+        write_config(f"results/{build}/subsample_config.yaml", section=[subsample_key, build])
+
+    for rule in ["ancestral", "refine", "tip_frequencies", "traits", "translate"]:
+        for build in config["builds"]:
+            # Skip disabled rules (e.g. traits: False).
+            if config[rule][build]:
+                config[rule][build] = {
+                    # Add $schema for augur.config.get_referenced_files().
+                    # This isn't entirely accurate because the workflow config
+                    # takes a subset of the Augur command's config schema, but
+                    # the nuance doesn't matter for get_referenced_files().
+                    "$schema": get_external_ref(schema["properties"][rule]),
+
+                    **config[rule][build],
+                }
+                write_config(f"results/{build}/{rule}_config.yaml", section=[rule, build])
+
+
+def get_external_ref(rule_schema):
+    """Return the Augur config schema URL that a per-build rule section refers to."""
+    build_schema = rule_schema["patternProperties"]["^.*$"]
+    # Sections that can be disabled (e.g. traits) wrap the $ref in oneOf.
+    for spec in [build_schema, *build_schema.get("oneOf", [])]:
+        if "$ref" in spec:
+            return spec["$ref"]
 
 
 try:
