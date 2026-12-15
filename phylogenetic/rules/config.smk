@@ -41,6 +41,10 @@ def validate_config_values():
     # for each build listed in config.builds. (Extra values are allowed so that
     # you can specify a custom subset of builds via --config or similar.)
     for key in ["subsample", "refine", "traits", "export"]:
+        # Validate custom_subsample if it's present since it takes precedence in write_subsample_config.
+        if "custom_subsample" in config and key == "subsample":
+            key = "custom_subsample"
+
         if missing_builds := set(config["builds"]) - set(config[key]):
             raise InvalidConfigError(
                 f"The keys of 'config.{key}' must contain all requested builds; "
