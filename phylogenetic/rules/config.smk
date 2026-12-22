@@ -40,11 +40,7 @@ def validate_config_values():
     # Config keys whose value must be a dict keyed by build name, with one entry
     # for each build listed in config.builds. (Extra values are allowed so that
     # you can specify a custom subset of builds via --config or similar.)
-    for key in ["subsample", "refine", "traits", "export"]:
-        # Validate custom_subsample if it's present since it takes precedence in write_subsample_config.
-        if "custom_subsample" in config and key == "subsample":
-            key = "custom_subsample"
-
+    for key in [get_subsample_key(), "refine", "traits", "export"]:
         if missing_builds := set(config["builds"]) - set(config[key]):
             raise InvalidConfigError(
                 f"The keys of 'config.{key}' must contain all requested builds; "
@@ -61,11 +57,14 @@ def validate_config_values():
 
 def write_subsample_config():
     for build in config["builds"]:
-        if "custom_subsample" in config:
-            section = ["custom_subsample", build]
-        else:
-            section = ["subsample", build]
-        write_config(f"results/{build}/subsample_config.yaml", section=section)
+        write_config(f"results/{build}/subsample_config.yaml", section=[get_subsample_key(), build])
+
+
+def get_subsample_key() -> str:
+    if "custom_subsample" in config:
+        return "custom_subsample"
+    else:
+        return "subsample"
 
 
 try:
